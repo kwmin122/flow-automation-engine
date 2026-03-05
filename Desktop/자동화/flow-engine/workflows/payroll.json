@@ -1,0 +1,53 @@
+{
+  "id": "wf_payroll",
+  "name": "근태/급여 자동화",
+  "version": 1,
+  "trigger": { "type": "schedule", "config": { "cron": "0 9 25 * *", "timezone": "Asia/Seoul" } },
+  "variables": { "overtime_threshold": 52 },
+  "nodes": [
+    {
+      "id": "fetch_attendance", "type": "task", "name": "근태 데이터 조회",
+      "task_type": "api_call",
+      "config": { "url": "/api/attendance/monthly", "method": "GET", "mock_output": { "employees": [
+        { "id": "emp_001", "name": "김철수", "hours": 48, "base_salary": 3000000 },
+        { "id": "emp_002", "name": "이영희", "hours": 55, "base_salary": 3500000 }
+      ]}},
+      "next": "calc_salary"
+    },
+    {
+      "id": "calc_salary", "type": "task", "name": "급여 계산",
+      "task_type": "transform",
+      "config": {
+        "input": "{{fetch_attendance.employees}}",
+        "operations": [{ "type": "sort", "params": { "field": "name" } }]
+      },
+      "next": "check_overtime"
+    },
+    {
+      "id": "check_overtime", "type": "control", "name": "52시간 초과 체크",
+      "control_type": "decision",
+      "config": { "conditions": [
+        { "if": "{{fetch_attendance.employees.length}} > 0", "then": "generate_payslip" },
+        { "else": "notify_empty" }
+      ]}
+    },
+    {
+      "id": "generate_payslip", "type": "task", "name": "급여 명세서 생성",
+      "task_type": "notify",
+      "config": { "channels": ["email"], "message": "급여 명세서가 생성되었습니다." },
+      "next": "notify_complete"
+    },
+    {
+      "id": "notify_empty", "type": "task", "name": "데이터 없음 알림",
+      "task_type": "notify",
+      "config": { "channels": ["slack"], "message": "이번 달 근태 데이터가 없습니다." },
+      "next": null
+    },
+    {
+      "id": "notify_complete", "type": "task", "name": "급여 처리 완료 알림",
+      "task_type": "notify",
+      "config": { "channels": ["slack", "email"], "message": "급여 처리가 완료되었습니다." },
+      "next": null
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "id": "wf_crm_notification",
+  "name": "고객 CRM 알림",
+  "version": 1,
+  "trigger": { "type": "webhook", "config": { "path": "/crm-event", "method": "POST" } },
+  "variables": { "hot_threshold": 80, "warm_threshold": 50 },
+  "nodes": [
+    {
+      "id": "lookup_customer", "type": "task", "name": "고객 조회",
+      "task_type": "api_call",
+      "config": { "url": "/api/customers/{{trigger.customer_id}}", "method": "GET", "mock_output": { "name": "테스트 고객", "tier": "basic" } },
+      "next": "check_type"
+    },
+    {
+      "id": "check_type", "type": "control", "name": "신규/기존 판별",
+      "control_type": "decision",
+      "config": { "conditions": [
+        { "if": "{{trigger.event_type}} == \"signup\"", "then": "score_lead" },
+        { "else": "score_lead" }
+      ]}
+    },
+    {
+      "id": "score_lead", "type": "task", "name": "리드 점수 계산",
+      "task_type": "api_call",
+      "config": { "mock_output": { "score": 85 } },
+      "next": "route_priority"
+    },
+    {
+      "id": "route_priority", "type": "control", "name": "우선순위 분기",
+      "control_type": "decision",
+      "config": { "conditions": [
+        { "if": "{{score_lead.score}} >= {{variables.hot_threshold}}", "then": "notify_hot" },
+        { "if": "{{score_lead.score}} >= {{variables.warm_threshold}}", "then": "notify_warm" },
+        { "else": "notify_cold" }
+      ]}
+    },
+    {
+      "id": "notify_hot", "type": "task", "name": "HOT 리드 알림",
+      "task_type": "notify",
+      "config": { "channels": ["slack"], "message": "HOT 리드: {{lookup_customer.name}} ({{score_lead.score}}점)" },
+      "next": null
+    },
+    {
+      "id": "notify_warm", "type": "task", "name": "WARM 리드 알림",
+      "task_type": "notify",
+      "config": { "channels": ["email"], "message": "WARM 리드: {{lookup_customer.name}}" },
+      "next": null
+    },
+    {
+      "id": "notify_cold", "type": "task", "name": "COLD 리드 기록",
+      "task_type": "notify",
+      "config": { "channels": ["email"], "message": "COLD 리드 기록됨" },
+      "next": null
+    }
+  ]
+}
