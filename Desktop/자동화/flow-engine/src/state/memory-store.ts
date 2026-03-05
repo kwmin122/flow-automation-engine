@@ -1,0 +1,48 @@
+import { StateStore, WorkflowDefinition, Execution, NodeState } from '../types';
+
+export class MemoryStore implements StateStore {
+  private workflows = new Map<string, WorkflowDefinition>();
+  private executions = new Map<string, Execution>();
+
+  async saveWorkflow(workflow: WorkflowDefinition): Promise<void> {
+    this.workflows.set(workflow.id, structuredClone(workflow));
+  }
+
+  async getWorkflow(id: string): Promise<WorkflowDefinition | null> {
+    return this.workflows.get(id) ?? null;
+  }
+
+  async listWorkflows(): Promise<WorkflowDefinition[]> {
+    return Array.from(this.workflows.values());
+  }
+
+  async deleteWorkflow(id: string): Promise<void> {
+    this.workflows.delete(id);
+  }
+
+  async createExecution(data: Execution): Promise<void> {
+    this.executions.set(data.id, structuredClone(data));
+  }
+
+  async getExecution(id: string): Promise<Execution | null> {
+    return this.executions.get(id) ?? null;
+  }
+
+  async listExecutions(flowId?: string): Promise<Execution[]> {
+    const all = Array.from(this.executions.values());
+    if (flowId) return all.filter(e => e.flow_id === flowId);
+    return all;
+  }
+
+  async updateNodeState(execId: string, nodeId: string, state: NodeState): Promise<void> {
+    const exec = this.executions.get(execId);
+    if (!exec) throw new Error(`Execution not found: ${execId}`);
+    exec.node_states[nodeId] = structuredClone(state);
+  }
+
+  async updateExecution(id: string, updates: Partial<Execution>): Promise<void> {
+    const exec = this.executions.get(id);
+    if (!exec) throw new Error(`Execution not found: ${id}`);
+    Object.assign(exec, updates);
+  }
+}
