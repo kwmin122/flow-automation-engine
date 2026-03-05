@@ -1,0 +1,94 @@
+{
+  "id": "wf_leave_approval",
+  "name": "휴가 승인 워크플로우",
+  "version": 1,
+  "trigger": {
+    "type": "webhook",
+    "config": { "path": "/leave-request", "method": "POST" }
+  },
+  "variables": {
+    "max_auto_approve_days": 3
+  },
+  "nodes": [
+    {
+      "id": "check_balance",
+      "type": "task",
+      "name": "잔여 연차 확인",
+      "task_type": "api_call",
+      "config": {
+        "url": "{{variables.hr_api}}/employees/{{trigger.employee_id}}/balance",
+        "method": "GET"
+      },
+      "next": "check_sufficient"
+    },
+    {
+      "id": "check_sufficient",
+      "type": "control",
+      "name": "연차 충분한지 확인",
+      "control_type": "decision",
+      "config": {
+        "conditions": [
+          { "if": "{{check_balance.remaining}} >= {{trigger.days}}", "then": "route_approval" },
+          { "else": "reject_insufficient" }
+        ]
+      }
+    },
+    {
+      "id": "route_approval",
+      "type": "control",
+      "name": "승인 라우팅",
+      "control_type": "decision",
+      "config": {
+        "conditions": [
+          { "if": "{{trigger.days}} <= {{variables.max_auto_approve_days}}", "then": "auto_approve" },
+          { "else": "manager_approve" }
+        ]
+      }
+    },
+    {
+      "id": "auto_approve",
+      "type": "task",
+      "name": "자동 승인",
+      "task_type": "api_call",
+      "config": {
+        "url": "{{variables.hr_api}}/leave/approve",
+        "method": "POST",
+        "body": { "request_id": "{{trigger.request_id}}", "auto": true }
+      },
+      "next": "notify_approved"
+    },
+    {
+      "id": "manager_approve",
+      "type": "task",
+      "name": "팀장 승인 요청",
+      "task_type": "notify",
+      "config": {
+        "channels": ["slack"],
+        "message": "{{trigger.name}}님이 {{trigger.days}}일 휴가를 신청했습니다."
+      },
+      "next": "notify_approved"
+    },
+    {
+      "id": "reject_insufficient",
+      "type": "task",
+      "name": "연차 부족 알림",
+      "task_type": "notify",
+      "config": {
+        "channels": ["slack"],
+        "message": "연차가 부족합니다. 잔여: {{check_balance.remaining}}일"
+      },
+      "next": null
+    },
+    {
+      "id": "notify_approved",
+      "type": "task",
+      "name": "승인 완료 알림",
+      "task_type": "notify",
+      "config": {
+        "channels": ["email", "slack"],
+        "message": "휴가가 승인되었습니다."
+      },
+      "next": null
+    }
+  ]
+}
