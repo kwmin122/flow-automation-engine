@@ -8,7 +8,12 @@ interface Token {
 export class ExpressionParser {
   evaluate(expression: string): boolean {
     const tokens = this.tokenize(expression);
-    return this.parseLogical(tokens, 0).value;
+    return this.parseOr(tokens, 0).value;
+  }
+
+  private isWordBoundary(ch: string | undefined): boolean {
+    if (ch === undefined) return true;
+    return !/[a-zA-Z0-9_]/.test(ch);
   }
 
   private tokenize(expr: string): Token[] {
@@ -32,8 +37,14 @@ export class ExpressionParser {
         continue;
       }
 
-      // Number
-      if (/[0-9]/.test(expr[i]) || (expr[i] === '-' && /[0-9]/.test(expr[i + 1] || ''))) {
+      // Number (negative only if previous token is operator/logical or no tokens)
+      if (
+        /[0-9]/.test(expr[i]) ||
+        (expr[i] === '-' && /[0-9]/.test(expr[i + 1] || '') &&
+          (tokens.length === 0 ||
+            tokens[tokens.length - 1].type === 'OPERATOR' ||
+            tokens[tokens.length - 1].type === 'LOGICAL'))
+      ) {
         let num = '';
         if (expr[i] === '-') { num += '-'; i++; }
         while (i < expr.length && /[0-9.]/.test(expr[i])) {
@@ -44,13 +55,13 @@ export class ExpressionParser {
         continue;
       }
 
-      // Boolean
-      if (expr.slice(i, i + 4) === 'true') {
+      // Boolean with boundary check
+      if (expr.slice(i, i + 4) === 'true' && this.isWordBoundary(expr[i + 4])) {
         tokens.push({ type: 'BOOLEAN', value: 'true' });
         i += 4;
         continue;
       }
-      if (expr.slice(i, i + 5) === 'false') {
+      if (expr.slice(i, i + 5) === 'false' && this.isWordBoundary(expr[i + 5])) {
         tokens.push({ type: 'BOOLEAN', value: 'false' });
         i += 5;
         continue;
@@ -71,8 +82,8 @@ export class ExpressionParser {
         continue;
       }
 
-      // Keywords: contains
-      if (expr.slice(i, i + 8) === 'contains') {
+      // Keywords: contains (with boundary check)
+      if (expr.slice(i, i + 8) === 'contains' && this.isWordBoundary(expr[i + 8])) {
         tokens.push({ type: 'KEYWORD', value: 'contains' });
         i += 8;
         continue;
@@ -84,18 +95,25 @@ export class ExpressionParser {
     return tokens;
   }
 
-  private parseLogical(tokens: Token[], pos: number): { value: boolean; pos: number } {
+  // || (lowest precedence)
+  private parseOr(tokens: Token[], pos: number): { value: boolean; pos: number } {
+    let left = this.parseAnd(tokens, pos);
+
+    while (left.pos < tokens.length && tokens[left.pos]?.type === 'LOGICAL' && tokens[left.pos].value === '||') {
+      const right = this.parseAnd(tokens, left.pos + 1);
+      left = { value: left.value || right.value, pos: right.pos };
+    }
+
+    return left;
+  }
+
+  // && (higher precedence than ||)
+  private parseAnd(tokens: Token[], pos: number): { value: boolean; pos: number } {
     let left = this.parseComparison(tokens, pos);
 
-    while (left.pos < tokens.length && tokens[left.pos]?.type === 'LOGICAL') {
-      const op = tokens[left.pos].value;
+    while (left.pos < tokens.length && tokens[left.pos]?.type === 'LOGICAL' && tokens[left.pos].value === '&&') {
       const right = this.parseComparison(tokens, left.pos + 1);
-
-      if (op === '&&') {
-        left = { value: left.value && right.value, pos: right.pos };
-      } else {
-        left = { value: left.value || right.value, pos: right.pos };
-      }
+      left = { value: left.value && right.value, pos: right.pos };
     }
 
     return left;
