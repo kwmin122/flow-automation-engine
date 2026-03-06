@@ -29,7 +29,7 @@ export class FlowExecutor {
     await this.store.createExecution(execution);
 
     try {
-      await this.executeNode(executionId, dag.startNodeId, dag);
+      await this.runFrom(executionId, dag.startNodeId, dag);
       await this.store.updateExecution(executionId, {
         status: 'COMPLETED',
         completed_at: new Date().toISOString(),
@@ -46,92 +46,140 @@ export class FlowExecutor {
     return executionId;
   }
 
-  private async executeNode(executionId: string, nodeId: string, dag: FlowDAG): Promise<void> {
-    const node = dag.nodes.get(nodeId);
-    if (!node) throw Object.assign(new Error(`Node not found: ${nodeId}`), { nodeId });
+  private async runFrom(executionId: string, startNodeId: string, dag: FlowDAG): Promise<void> {
+    let currentNodeId: string | null | undefined = startNodeId;
 
-    const exec = await this.store.getExecution(executionId);
-    if (!exec) throw new Error(`Execution not found: ${executionId}`);
+    while (currentNodeId) {
+      const node = dag.nodes.get(currentNodeId);
+      if (!node) throw Object.assign(new Error(`Node not found: ${currentNodeId}`), { nodeId: currentNodeId });
 
-    const context: ExecutionContext = {
-      execution_id: executionId,
-      trigger: exec.trigger_data,
-      variables: exec.variables,
-      node_outputs: exec.node_outputs,
-    };
+      const exec = await this.store.getExecution(executionId);
+      if (!exec) throw new Error(`Execution not found: ${executionId}`);
 
-    await this.store.updateNodeState(executionId, nodeId, {
-      node_id: nodeId,
-      status: 'RUNNING',
-      started_at: new Date().toISOString(),
-      retry_count: 0,
-    });
+      const context: ExecutionContext = {
+        execution_id: executionId,
+        trigger: exec.trigger_data,
+        variables: exec.variables,
+        node_outputs: exec.node_outputs,
+      };
 
-    try {
-      let result: any;
-      let nextNodeId: string | null | undefined;
+      await this.store.updateNodeState(executionId, currentNodeId, {
+        node_id: currentNodeId,
+        status: 'RUNNING',
+        started_at: new Date().toISOString(),
+        retry_count: 0,
+      });
 
-      if (node.type === 'task') {
-        const resolvedConfig = this.variableResolver.resolveObject(node.config, {
-          trigger: context.trigger,
-          variables: context.variables,
-          node_outputs: context.node_outputs,
+      try {
+        let result: any;
+        let nextNodeId: string | null | undefined;
+
+        if (node.type === 'task') {
+          const resolvedConfig = this.variableResolver.resolveObject(node.config, {
+            trigger: context.trigger,
+            variables: context.variables,
+            node_outputs: context.node_outputs,
+          });
+
+          const handler = this.handlers[node.task_type || ''] || this.handlers['default'];
+          if (!handler) throw new Error(`No handler for task type: ${node.task_type}`);
+          result = await handler.execute(resolvedConfig, context);
+          nextNodeId = node.next;
+
+        } else if (node.type === 'control') {
+          if (node.control_type === 'decision') {
+            nextNodeId = this.decisionEngine.evaluateDecision(node.config, context);
+          } else if (node.control_type === 'switch') {
+            nextNodeId = this.decisionEngine.evaluateSwitch(node.config, context);
+          } else if (node.control_type === 'loop') {
+            result = await this.executeLoop(executionId, node, dag, context);
+            nextNodeId = node.next;
+          } else if (node.control_type === 'parallel') {
+            result = await this.executeParallel(executionId, node, dag, context);
+            nextNodeId = node.next;
+          }
+          if (!result) result = { next: nextNodeId };
+        }
+
+        // Save node completed state
+        await this.store.updateNodeState(executionId, currentNodeId, {
+          node_id: currentNodeId,
+          status: 'COMPLETED',
+          completed_at: new Date().toISOString(),
+          result,
+          retry_count: 0,
         });
 
-        const handler = this.handlers[node.task_type || ''] || this.handlers['default'];
-        if (!handler) throw new Error(`No handler for task type: ${node.task_type}`);
-        result = await handler.execute(resolvedConfig, context);
-        nextNodeId = node.next;
-
-      } else if (node.type === 'control') {
-        if (node.control_type === 'decision') {
-          nextNodeId = this.decisionEngine.evaluateDecision(node.config, context);
-        } else if (node.control_type === 'switch') {
-          nextNodeId = this.decisionEngine.evaluateSwitch(node.config, context);
-        }
-        result = { next: nextNodeId };
-      }
-
-      await this.store.updateNodeState(executionId, nodeId, {
-        node_id: nodeId,
-        status: 'COMPLETED',
-        started_at: exec.node_states[nodeId]?.started_at,
-        completed_at: new Date().toISOString(),
-        result,
-        retry_count: 0,
-      });
-
-      if (result !== undefined) {
-        const updatedExec = await this.store.getExecution(executionId);
-        if (updatedExec) {
-          updatedExec.node_outputs[nodeId] = result;
+        // Save result to node_outputs
+        if (result !== undefined) {
           await this.store.updateExecution(executionId, {
-            node_outputs: updatedExec.node_outputs,
+            node_outputs: { [currentNodeId]: result },
           });
         }
+
+        currentNodeId = nextNodeId;
+
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+
+        await this.store.updateNodeState(executionId, currentNodeId!, {
+          node_id: currentNodeId!,
+          status: 'FAILED',
+          completed_at: new Date().toISOString(),
+          error: message,
+          retry_count: 0,
+        });
+
+        if (node.on_error) {
+          currentNodeId = node.on_error;
+          continue;
+        }
+
+        throw Object.assign(new Error(message), { nodeId: currentNodeId });
       }
+    }
+  }
 
-      if (nextNodeId) {
-        await this.executeNode(executionId, nextNodeId, dag);
-      }
+  private async executeLoop(
+    executionId: string, node: NodeDefinition, dag: FlowDAG, context: ExecutionContext,
+  ): Promise<any> {
+    const resolvedConfig = this.variableResolver.resolveObject(node.config, {
+      trigger: context.trigger,
+      variables: context.variables,
+      node_outputs: context.node_outputs,
+    });
 
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+    const items = resolvedConfig.items || [];
+    const bodyNodeIds: string[] = resolvedConfig.body || [];
+    const results: any[] = [];
 
-      await this.store.updateNodeState(executionId, nodeId, {
-        node_id: nodeId,
-        status: 'FAILED',
-        completed_at: new Date().toISOString(),
-        error: message,
-        retry_count: 0,
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      // Store loop item in node_outputs so body nodes can reference it
+      await this.store.updateExecution(executionId, {
+        node_outputs: { [`${node.id}_item`]: item, [`${node.id}_index`]: i },
       });
 
-      if (node.on_error) {
-        await this.executeNode(executionId, node.on_error, dag);
-        return;
+      for (const bodyNodeId of bodyNodeIds) {
+        await this.runFrom(executionId, bodyNodeId, dag);
       }
 
-      throw Object.assign(new Error(message), { nodeId });
+      const exec = await this.store.getExecution(executionId);
+      results.push(item);
     }
+
+    return { iterations: items.length, results };
+  }
+
+  private async executeParallel(
+    executionId: string, node: NodeDefinition, dag: FlowDAG, context: ExecutionContext,
+  ): Promise<any> {
+    const branchIds: string[] = node.config.branches || [];
+
+    await Promise.all(
+      branchIds.map(branchId => this.runFrom(executionId, branchId, dag))
+    );
+
+    return { branches: branchIds, completed: true };
   }
 }

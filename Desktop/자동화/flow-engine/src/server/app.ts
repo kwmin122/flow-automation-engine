@@ -99,11 +99,12 @@ export function createApp() {
 
       const dag = parser.parse(flow);
       const execId = await executor.execute(dag, {
-        headers: req.headers,
-        body: req.body,
-        query: req.query,
-        received_at: new Date().toISOString(),
         ...req.body,
+        webhook_meta: {
+          headers: req.headers,
+          query: req.query,
+          received_at: new Date().toISOString(),
+        },
       });
 
       res.status(202).json({ execution_id: execId, status: 'QUEUED' });
