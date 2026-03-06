@@ -116,6 +116,33 @@ export class FlowParser {
           }
         }
       }
+
+      if (node.control_type === 'switch' && node.config.cases) {
+        for (const c of node.config.cases) {
+          if (c.then && !nodeMap.has(c.then)) {
+            throw new ParserError(`Switch "${node.id}" references nonexistent node "${c.then}"`);
+          }
+        }
+        if (node.config.default && !nodeMap.has(node.config.default)) {
+          throw new ParserError(`Switch "${node.id}" default references nonexistent node "${node.config.default}"`);
+        }
+      }
+
+      if (node.control_type === 'loop' && node.config.body) {
+        for (const bodyId of node.config.body) {
+          if (!nodeMap.has(bodyId)) {
+            throw new ParserError(`Loop "${node.id}" references nonexistent body node "${bodyId}"`);
+          }
+        }
+      }
+
+      if (node.control_type === 'parallel' && node.config.branches) {
+        for (const branchId of node.config.branches) {
+          if (!nodeMap.has(branchId)) {
+            throw new ParserError(`Parallel "${node.id}" references nonexistent branch "${branchId}"`);
+          }
+        }
+      }
     }
   }
 

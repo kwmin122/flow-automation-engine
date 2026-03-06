@@ -43,6 +43,17 @@ export class MemoryStore implements StateStore {
   async updateExecution(id: string, updates: Partial<Execution>): Promise<void> {
     const exec = this.executions.get(id);
     if (!exec) throw new Error(`Execution not found: ${id}`);
+
+    // Deep merge for nested record fields
+    if (updates.node_states) {
+      exec.node_states = { ...exec.node_states, ...updates.node_states };
+      delete updates.node_states;
+    }
+    if (updates.node_outputs) {
+      exec.node_outputs = { ...exec.node_outputs, ...updates.node_outputs };
+      delete updates.node_outputs;
+    }
+
     Object.assign(exec, updates);
   }
 }

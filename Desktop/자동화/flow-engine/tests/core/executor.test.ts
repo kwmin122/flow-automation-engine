@@ -108,6 +108,60 @@ describe('FlowExecutor', () => {
     expect(exec?.error?.node_id).toBe('a');
   });
 
+  test('loop 배열 순회 실행', async () => {
+    const workflow: WorkflowDefinition = {
+      id: 'wf_loop',
+      name: 'Loop',
+      version: 1,
+      trigger: { type: 'manual', config: {} },
+      nodes: [
+        {
+          id: 'loop_node', type: 'control', name: 'Loop', control_type: 'loop',
+          config: { items: [1, 2, 3], body: ['process'] },
+          next: null,
+        },
+        {
+          id: 'process', type: 'task', name: 'Process', task_type: 'notify',
+          config: {}, next: null,
+        },
+      ],
+    };
+
+    const dag = parser.parse(workflow);
+    const execId = await executor.execute(dag, {});
+
+    const exec = await store.getExecution(execId);
+    expect(exec?.status).toBe('COMPLETED');
+    expect(exec?.node_states['loop_node']?.status).toBe('COMPLETED');
+    expect(exec?.node_outputs['loop_node']?.iterations).toBe(3);
+  });
+
+  test('parallel 병렬 실행', async () => {
+    const workflow: WorkflowDefinition = {
+      id: 'wf_parallel',
+      name: 'Parallel',
+      version: 1,
+      trigger: { type: 'manual', config: {} },
+      nodes: [
+        {
+          id: 'par', type: 'control', name: 'Par', control_type: 'parallel',
+          config: { branches: ['branch_a', 'branch_b'] },
+          next: null,
+        },
+        { id: 'branch_a', type: 'task', name: 'A', task_type: 'notify', config: { mock_output: { a: true } }, next: null },
+        { id: 'branch_b', type: 'task', name: 'B', task_type: 'notify', config: { mock_output: { b: true } }, next: null },
+      ],
+    };
+
+    const dag = parser.parse(workflow);
+    const execId = await executor.execute(dag, {});
+
+    const exec = await store.getExecution(execId);
+    expect(exec?.status).toBe('COMPLETED');
+    expect(exec?.node_states['branch_a']?.status).toBe('COMPLETED');
+    expect(exec?.node_states['branch_b']?.status).toBe('COMPLETED');
+  });
+
   test('변수 치환이 context에 반영됨', async () => {
     const workflow: WorkflowDefinition = {
       id: 'wf_vars',
