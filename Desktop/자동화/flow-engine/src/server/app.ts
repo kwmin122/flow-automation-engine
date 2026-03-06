@@ -12,7 +12,7 @@ export function createApp() {
   const store = new MemoryStore();
   const parser = new FlowParser();
   const taskRunner = new TaskRunner();
-  const executor = new FlowExecutor(store, { default: taskRunner as any });
+  const executor = new FlowExecutor(store, taskRunner.getHandlers());
 
   // === Workflow CRUD ===
 

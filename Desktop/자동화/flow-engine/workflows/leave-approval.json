@@ -17,7 +17,8 @@
       "task_type": "api_call",
       "config": {
         "url": "{{variables.hr_api}}/employees/{{trigger.employee_id}}/balance",
-        "method": "GET"
+        "method": "GET",
+        "mock_output": { "remaining": 15 }
       },
       "next": "check_sufficient"
     },
@@ -53,7 +54,8 @@
       "config": {
         "url": "{{variables.hr_api}}/leave/approve",
         "method": "POST",
-        "body": { "request_id": "{{trigger.request_id}}", "auto": true }
+        "body": { "request_id": "{{trigger.request_id}}", "auto": true },
+        "mock_output": { "approved": true }
       },
       "next": "notify_approved"
     },

@@ -23,4 +23,8 @@ export class TaskRunner {
   registerHandler(taskType: string, handler: TaskHandler): void {
     this.handlers.set(taskType, handler);
   }
+
+  getHandlers(): Record<string, TaskHandler> {
+    return Object.fromEntries(this.handlers);
+  }
 }
