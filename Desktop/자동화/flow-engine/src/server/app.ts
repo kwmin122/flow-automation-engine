@@ -4,6 +4,7 @@ import { FlowExecutor } from '../core/executor';
 import { MemoryStore } from '../state/memory-store';
 import { TaskRunner } from '../tasks/task-runner';
 import { WorkflowDefinition } from '../types';
+import { tenantMiddleware } from './middleware/tenant';
 
 export function createApp() {
   const app = express();
@@ -14,11 +15,16 @@ export function createApp() {
   const taskRunner = new TaskRunner();
   const executor = new FlowExecutor(store, taskRunner.getHandlers());
 
+  // === Multi-tenant Middleware (flows + executions only) ===
+  app.use('/flows', tenantMiddleware);
+  app.use('/executions', tenantMiddleware);
+
   // === Workflow CRUD ===
 
   app.post('/flows', async (req: Request, res: Response): Promise<void> => {
     try {
       const workflow = req.body as WorkflowDefinition;
+      workflow.tenant_id = req.tenantId;
       parser.parse(workflow); // validate
       await store.saveWorkflow(workflow);
       res.status(201).json({ id: workflow.id, status: 'created' });
@@ -28,8 +34,8 @@ export function createApp() {
     }
   });
 
-  app.get('/flows', async (_req: Request, res: Response): Promise<void> => {
-    const flows = await store.listWorkflows();
+  app.get('/flows', async (req: Request, res: Response): Promise<void> => {
+    const flows = await store.listWorkflows(req.tenantId);
     res.json({ data: flows, total: flows.length });
   });
 
@@ -69,7 +75,7 @@ export function createApp() {
 
   app.get('/executions', async (req: Request, res: Response): Promise<void> => {
     const flowId = req.query.flow_id as string | undefined;
-    const executions = await store.listExecutions(flowId);
+    const executions = await store.listExecutions(flowId, req.tenantId);
     res.json({ data: executions, total: executions.length });
   });
 

@@ -71,6 +71,16 @@ describe('MemoryStore', () => {
     expect(updated?.node_states['n1'].status).toBe('COMPLETED');
   });
 
+  test('워크플로우 tenant 필터링', async () => {
+    const wf1 = { id: 'wf1', name: 'W1', version: 1, tenant_id: 'a', trigger: { type: 'manual', config: {} }, nodes: [] };
+    const wf2 = { id: 'wf2', name: 'W2', version: 1, tenant_id: 'b', trigger: { type: 'manual', config: {} }, nodes: [] };
+    await store.saveWorkflow(wf1 as any);
+    await store.saveWorkflow(wf2 as any);
+    const result = await store.listWorkflows('a');
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('wf1');
+  });
+
   test('실행 목록 필터링', async () => {
     await store.createExecution({
       id: 'e1', flow_id: 'wf_a', status: 'RUNNING',

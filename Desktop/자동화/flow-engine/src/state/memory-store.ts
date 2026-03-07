@@ -12,8 +12,10 @@ export class MemoryStore implements StateStore {
     return this.workflows.get(id) ?? null;
   }
 
-  async listWorkflows(): Promise<WorkflowDefinition[]> {
-    return Array.from(this.workflows.values());
+  async listWorkflows(tenantId?: string): Promise<WorkflowDefinition[]> {
+    const all = Array.from(this.workflows.values());
+    if (tenantId) return all.filter(w => w.tenant_id === tenantId);
+    return all;
   }
 
   async deleteWorkflow(id: string): Promise<void> {
@@ -28,9 +30,10 @@ export class MemoryStore implements StateStore {
     return this.executions.get(id) ?? null;
   }
 
-  async listExecutions(flowId?: string): Promise<Execution[]> {
-    const all = Array.from(this.executions.values());
-    if (flowId) return all.filter(e => e.flow_id === flowId);
+  async listExecutions(flowId?: string, tenantId?: string): Promise<Execution[]> {
+    let all = Array.from(this.executions.values());
+    if (tenantId) all = all.filter(e => e.tenant_id === tenantId);
+    if (flowId) all = all.filter(e => e.flow_id === flowId);
     return all;
   }
 

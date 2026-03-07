@@ -5,6 +5,7 @@ export interface WorkflowDefinition {
   name: string;
   version: number;
   description?: string;
+  tenant_id?: string;
   trigger: TriggerDefinition;
   variables?: Record<string, any>;
   nodes: NodeDefinition[];
@@ -67,6 +68,7 @@ export type NodeStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'SKIPP
 export interface Execution {
   id: string;
   flow_id: string;
+  tenant_id?: string;
   status: ExecutionStatus;
   trigger_data: Record<string, any>;
   variables: Record<string, any>;
@@ -103,12 +105,22 @@ export interface TaskHandler {
 export interface StateStore {
   saveWorkflow(workflow: WorkflowDefinition): Promise<void>;
   getWorkflow(id: string): Promise<WorkflowDefinition | null>;
-  listWorkflows(): Promise<WorkflowDefinition[]>;
+  listWorkflows(tenantId?: string): Promise<WorkflowDefinition[]>;
   deleteWorkflow(id: string): Promise<void>;
 
   createExecution(data: Execution): Promise<void>;
   getExecution(id: string): Promise<Execution | null>;
-  listExecutions(flowId?: string): Promise<Execution[]>;
+  listExecutions(flowId?: string, tenantId?: string): Promise<Execution[]>;
   updateNodeState(execId: string, nodeId: string, state: NodeState): Promise<void>;
   updateExecution(id: string, updates: Partial<Execution>): Promise<void>;
+}
+
+// === Express Request Extension ===
+
+declare global {
+  namespace Express {
+    interface Request {
+      tenantId?: string;
+    }
+  }
 }
