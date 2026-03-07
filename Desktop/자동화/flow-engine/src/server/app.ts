@@ -5,6 +5,7 @@ import { MemoryStore } from '../state/memory-store';
 import { TaskRunner } from '../tasks/task-runner';
 import { WorkflowDefinition } from '../types';
 import { tenantMiddleware } from './middleware/tenant';
+import { authMiddleware } from './middleware/auth';
 
 export function createApp() {
   const app = express();
@@ -15,9 +16,12 @@ export function createApp() {
   const taskRunner = new TaskRunner();
   const executor = new FlowExecutor(store, taskRunner.getHandlers());
 
-  // === Multi-tenant Middleware (flows + executions only) ===
-  app.use('/flows', tenantMiddleware);
-  app.use('/executions', tenantMiddleware);
+  // === Health Check (no auth) ===
+  app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+  // === Auth + Multi-tenant Middleware (flows + executions only) ===
+  app.use('/flows', authMiddleware, tenantMiddleware);
+  app.use('/executions', authMiddleware, tenantMiddleware);
 
   // === Workflow CRUD ===
 
