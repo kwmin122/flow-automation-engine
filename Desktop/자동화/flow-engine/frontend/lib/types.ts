@@ -5,13 +5,13 @@ export interface WorkflowDefinition {
   description?: string;
   tenant_id?: string;
   trigger: TriggerDefinition;
-  variables?: Record<string, any>;
+  variables?: Record<string, unknown>;
   nodes: NodeDefinition[];
 }
 
 export interface TriggerDefinition {
   type: 'webhook' | 'schedule' | 'manual' | 'email_received' | 'file_watch';
-  config: Record<string, any>;
+  config: Record<string, unknown>;
 }
 
 export type TaskType =
@@ -27,7 +27,7 @@ export interface NodeDefinition {
   name: string;
   task_type?: TaskType;
   control_type?: ControlType;
-  config: Record<string, any>;
+  config: Record<string, unknown>;
   next?: string | null;
   on_error?: string;
   retry?: RetryConfig;
@@ -48,10 +48,10 @@ export interface Execution {
   flow_id: string;
   tenant_id?: string;
   status: ExecutionStatus;
-  trigger_data: Record<string, any>;
-  variables: Record<string, any>;
+  trigger_data: Record<string, unknown>;
+  variables: Record<string, unknown>;
   node_states: Record<string, NodeState>;
-  node_outputs: Record<string, any>;
+  node_outputs: Record<string, unknown>;
   started_at: string;
   completed_at?: string;
   error?: { node_id: string; message: string };
@@ -62,7 +62,7 @@ export interface NodeState {
   status: NodeStatus;
   started_at?: string;
   completed_at?: string;
-  result?: any;
+  result?: unknown;
   error?: string;
   retry_count: number;
 }
