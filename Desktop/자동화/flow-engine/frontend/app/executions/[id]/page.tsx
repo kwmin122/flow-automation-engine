@@ -13,12 +13,11 @@ export default function ExecutionDetailPage() {
   const { toast } = useToast();
   const executeFlow = useExecuteFlow();
 
-  const isRunning = (status?: string) => status === 'RUNNING' || status === 'QUEUED';
-  const { data: execution, isLoading } = useExecution(id, undefined);
+  const { data: exec, isLoading } = useExecution(id, undefined);
+  const isActive = exec?.status === 'RUNNING' || exec?.status === 'QUEUED';
 
-  // Poll if running
-  const { data: polledExec } = useExecution(id, isRunning(execution?.status) ? 2000 : undefined);
-  const exec = polledExec || execution;
+  // Re-fetch with polling when active (same queryKey, React Query deduplicates)
+  useExecution(id, isActive ? 2000 : undefined);
 
   if (isLoading) return <div className="p-8 text-secondary">Loading...</div>;
   if (!exec) return <div className="p-8 text-error-red">Execution not found</div>;

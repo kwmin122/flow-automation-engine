@@ -20,7 +20,7 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
   const { toast } = useToast();
   const saveFlow = useSaveFlow();
   const executeFlow = useExecuteFlow();
-  const { setNodes, setEdges, nodes, edges, setDirty, selectedNodeId } = useEditorStore();
+  const { setNodes, setEdges, nodes, edges, setDirty, selectedNodeId, pushHistory } = useEditorStore();
 
   const [name, setName] = useState(workflow?.name || 'Untitled Workflow');
   const [id] = useState(workflow?.id || `wf_${Date.now()}`);
@@ -35,9 +35,10 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
       const { nodes: rfNodes, edges: rfEdges } = toReactFlow(workflow);
       setNodes(rfNodes);
       setEdges(rfEdges);
+      pushHistory();
       setDirty(false);
     }
-  }, [workflow, setNodes, setEdges, setDirty]);
+  }, [workflow, setNodes, setEdges, pushHistory, setDirty]);
 
   const handleSave = useCallback(async () => {
     const wf = toWorkflow(nodes, edges, { id, name, version, trigger });

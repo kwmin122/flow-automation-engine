@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useFlows } from '@/hooks/useFlows';
 import { useExecutions } from '@/hooks/useExecutions';
+import { useSchedules } from '@/hooks/useSchedules';
 import { MetricCard } from '@/components/dashboard/MetricCard';
 import { WorkflowCard } from '@/components/dashboard/WorkflowCard';
 import { ExecutionRow } from '@/components/dashboard/ExecutionRow';
@@ -9,8 +10,10 @@ import { ExecutionRow } from '@/components/dashboard/ExecutionRow';
 export default function DashboardPage() {
   const { data: flowsData } = useFlows();
   const { data: execData } = useExecutions();
+  const { data: schedData } = useSchedules();
 
   const flows = flowsData?.data || [];
+  const schedules = schedData?.data || [];
   const executions = execData?.data || [];
   const running = executions.filter(e => e.status === 'RUNNING').length;
   const completed = executions.filter(e => e.status === 'COMPLETED').length;
@@ -37,7 +40,7 @@ export default function DashboardPage() {
         <MetricCard icon="📊" iconColor="bg-sage" value={flows.length} label="Total Workflows" href="/workflows" />
         <MetricCard icon="⚡" iconColor="bg-orange" value={running} label="Active Executions" trend={`${running} running now`} trendColor="text-orange" href="/executions?status=RUNNING" />
         <MetricCard icon="✓" iconColor="bg-success-green" value={`${successRate}%`} label="Success Rate" href="/executions" />
-        <MetricCard icon="⏰" iconColor="bg-purple" value="—" label="Schedules" href="/schedules" />
+        <MetricCard icon="⏰" iconColor="bg-purple" value={schedules.length} label="Schedules" href="/schedules" />
       </div>
 
       {/* Recent Workflows */}
