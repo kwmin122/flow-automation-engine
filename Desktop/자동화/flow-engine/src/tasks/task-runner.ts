@@ -2,6 +2,7 @@ import { TaskHandler, ExecutionContext } from '../types';
 import { ApiCallHandler } from './api-call';
 import { NotifyHandler } from './notify';
 import { TransformHandler } from './transform';
+import { LlmHandler } from './llm';
 
 export class TaskRunner {
   private handlers: Map<string, TaskHandler> = new Map();
@@ -10,6 +11,7 @@ export class TaskRunner {
     this.handlers.set('api_call', new ApiCallHandler());
     this.handlers.set('notify', new NotifyHandler());
     this.handlers.set('transform', new TransformHandler());
+    this.handlers.set('llm', new LlmHandler());
   }
 
   async run(taskType: string, config: Record<string, any>, context: ExecutionContext): Promise<any> {
