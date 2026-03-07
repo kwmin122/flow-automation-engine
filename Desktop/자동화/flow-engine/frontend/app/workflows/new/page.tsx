@@ -1,3 +1,5 @@
+import { WorkflowEditor } from '@/components/editor/WorkflowEditor';
+
 export default function NewWorkflowPage() {
-  return <div>New Workflow Editor</div>;
+  return <WorkflowEditor />;
 }
