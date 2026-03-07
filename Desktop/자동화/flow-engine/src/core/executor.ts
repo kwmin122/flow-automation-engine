@@ -12,6 +12,35 @@ export class FlowExecutor {
     private handlers: Record<string, TaskHandler>,
   ) {}
 
+  private async executeWithRetry(
+    node: NodeDefinition,
+    handler: TaskHandler,
+    resolvedConfig: Record<string, any>,
+    context: ExecutionContext,
+  ): Promise<{ result: any; retryCount: number }> {
+    const retry = node.retry;
+    const maxAttempts = retry ? retry.max_attempts : 1;
+    const MAX_DELAY = 30000;
+    let lastError: Error = new Error('unknown');
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const result = await handler.execute(resolvedConfig, context);
+        return { result, retryCount: attempt - 1 };
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error(String(error));
+        if (attempt < maxAttempts && retry) {
+          const delay = retry.backoff === 'exponential'
+            ? Math.min(retry.delay_ms * Math.pow(2, attempt - 1), MAX_DELAY)
+            : Math.min(retry.delay_ms * attempt, MAX_DELAY);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+      }
+    }
+
+    throw lastError;
+  }
+
   async execute(dag: FlowDAG, triggerData: Record<string, any>): Promise<string> {
     const executionId = `exec_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -83,8 +112,30 @@ export class FlowExecutor {
 
           const handler = this.handlers[node.task_type || ''] || this.handlers['default'];
           if (!handler) throw new Error(`No handler for task type: ${node.task_type}`);
-          result = await handler.execute(resolvedConfig, context);
+
+          const { result: taskResult, retryCount } = await this.executeWithRetry(node, handler, resolvedConfig, context);
+          result = taskResult;
           nextNodeId = node.next;
+
+          // Save completed state with actual retry count
+          await this.store.updateNodeState(executionId, currentNodeId, {
+            node_id: currentNodeId,
+            status: 'COMPLETED',
+            completed_at: new Date().toISOString(),
+            result,
+            retry_count: retryCount,
+          });
+
+          // Save result to node_outputs
+          if (result !== undefined) {
+            await this.store.updateExecution(executionId, {
+              node_outputs: { [currentNodeId]: result },
+            });
+          }
+
+          // Skip the generic updateNodeState below since we already did it
+          currentNodeId = nextNodeId;
+          continue;
 
         } else if (node.type === 'control') {
           if (node.control_type === 'decision') {
