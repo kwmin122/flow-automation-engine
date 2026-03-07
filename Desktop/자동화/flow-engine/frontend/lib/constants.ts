@@ -34,6 +34,8 @@ export const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   WAITING:   { bg: 'bg-purple/10', text: 'text-purple' },
 };
 
+export const TRIGGER_NODE_ID = '__trigger__';
+
 export const NODE_COLORS = {
   trigger: { border: '#7C9082', badge: '#7C9082', label: 'TRIGGER' },
   task:    { border: '#E8A87C', badge: '#E8A87C', label: 'TASK' },

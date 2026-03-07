@@ -49,8 +49,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   history: [],
   historyIndex: -1,
 
-  setNodes: (nodes) => set({ nodes }),
-  setEdges: (edges) => set({ edges }),
+  setNodes: (nodes) => {
+    set({ nodes });
+    get().pushHistory();
+  },
+  setEdges: (edges) => {
+    set({ edges });
+    get().pushHistory();
+  },
 
   onNodesChange: (changes) => {
     set(state => ({

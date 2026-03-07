@@ -4,7 +4,7 @@ import { Execution, ListResponse } from '@/lib/types';
 
 export function useExecutions(flowId?: string, refetchInterval?: number) {
   return useQuery({
-    queryKey: ['executions', flowId],
+    queryKey: ['executions', 'list', flowId],
     queryFn: () => {
       const params: Record<string, string> = {};
       if (flowId) params.flow_id = flowId;
@@ -16,7 +16,7 @@ export function useExecutions(flowId?: string, refetchInterval?: number) {
 
 export function useExecution(id: string | undefined, refetchInterval?: number) {
   return useQuery({
-    queryKey: ['executions', id],
+    queryKey: ['executions', 'detail', id],
     queryFn: () => api.get<Execution>(`/executions/${id}`),
     enabled: !!id,
     refetchInterval: refetchInterval || false,

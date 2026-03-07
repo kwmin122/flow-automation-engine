@@ -1,11 +1,12 @@
+import { memo } from 'react';
 import { Handle, Position, NodeProps } from 'reactflow';
 
-export function ControlNode({ data, selected }: NodeProps) {
+export const ControlNode = memo(function ControlNode({ data, selected }: NodeProps) {
   const isDecision = data.control_type === 'decision';
 
   return (
     <div className={`bg-white rounded-badge border-2 px-4 py-3 min-w-[180px] ${
-      selected ? 'border-purple shadow-lg' : 'border-purple'
+      selected ? 'border-purple shadow-lg ring-2 ring-purple/30' : 'border-purple'
     }`}>
       <Handle type="target" position={Position.Top} className="!bg-purple !w-3 !h-3" />
       {isDecision ? (
@@ -21,4 +22,4 @@ export function ControlNode({ data, selected }: NodeProps) {
       <div className="text-xs text-secondary mt-0.5">{data.subType}</div>
     </div>
   );
-}
+});

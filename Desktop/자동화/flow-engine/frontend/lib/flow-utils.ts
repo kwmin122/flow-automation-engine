@@ -1,6 +1,6 @@
 import { Node, Edge } from 'reactflow';
 import { WorkflowDefinition, NodeDefinition } from './types';
-import { NODE_COLORS } from './constants';
+import { NODE_COLORS, TRIGGER_NODE_ID } from './constants';
 
 /**
  * WorkflowDefinition -> React Flow nodes/edges 변환
@@ -26,7 +26,7 @@ export function toReactFlow(workflow: WorkflowDefinition): { nodes: Node[]; edge
   // Add trigger node (positioned above the first node)
   const firstNodePos = workflow.nodes[0]?.config.__position as { x: number; y: number } | undefined;
   nodes.unshift({
-    id: '__trigger__',
+    id: TRIGGER_NODE_ID,
     type: 'triggerNode',
     position: firstNodePos
       ? { x: firstNodePos.x, y: firstNodePos.y - 130 }
@@ -43,8 +43,8 @@ export function toReactFlow(workflow: WorkflowDefinition): { nodes: Node[]; edge
   // Trigger -> first node
   if (workflow.nodes.length > 0) {
     edges.push({
-      id: `__trigger__-${workflow.nodes[0].id}`,
-      source: '__trigger__',
+      id: `${TRIGGER_NODE_ID}-${workflow.nodes[0].id}`,
+      source: TRIGGER_NODE_ID,
       target: workflow.nodes[0].id,
     });
   }
@@ -107,7 +107,7 @@ export function toWorkflow(
   },
 ): WorkflowDefinition {
   const nodes: NodeDefinition[] = rfNodes
-    .filter(n => n.id !== '__trigger__')
+    .filter(n => n.id !== TRIGGER_NODE_ID)
     .map(n => {
       const data = n.data as Record<string, unknown>;
       const nd: NodeDefinition = {
