@@ -45,7 +45,7 @@ export function NodeTimeline({ nodeStates, nodeOutputs }: NodeTimelineProps) {
                 {ns.error && (
                   <div className="text-xs text-error-red bg-error-light p-2 rounded">{ns.error}</div>
                 )}
-                {!!nodeOutputs[ns.node_id] && (
+                {ns.node_id in nodeOutputs && (
                   <pre className="text-xs font-mono text-secondary bg-cream p-2 rounded overflow-x-auto max-h-40">
                     {JSON.stringify(nodeOutputs[ns.node_id], null, 2)}
                   </pre>
