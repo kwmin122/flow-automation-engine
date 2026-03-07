@@ -14,4 +14,8 @@ app.listen(PORT, () => {
   console.log('  GET    /executions         — 실행 목록');
   console.log('  GET    /executions/:id     — 실행 상세');
   console.log('  POST   /webhooks/:id       — 웹훅 트리거');
+  console.log('  POST   /schedules          — 스케줄 생성');
+  console.log('  GET    /schedules          — 스케줄 목록');
+  console.log('  DELETE /schedules/:id      — 스케줄 삭제');
+  console.log('  GET    /health             — 헬스 체크');
 });

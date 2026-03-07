@@ -6,6 +6,7 @@ import { TaskRunner } from '../tasks/task-runner';
 import { WorkflowDefinition } from '../types';
 import { tenantMiddleware } from './middleware/tenant';
 import { authMiddleware } from './middleware/auth';
+import { FlowScheduler } from '../scheduler/flow-scheduler';
 
 export function createApp() {
   const app = express();
@@ -16,12 +17,21 @@ export function createApp() {
   const taskRunner = new TaskRunner();
   const executor = new FlowExecutor(store, taskRunner.getHandlers());
 
+  // === Scheduler ===
+  const scheduler = new FlowScheduler(async (flowId, triggerData) => {
+    const workflow = await store.getWorkflow(flowId);
+    if (!workflow) throw new Error(`Workflow not found: ${flowId}`);
+    const dag = parser.parse(workflow);
+    return executor.execute(dag, triggerData);
+  });
+
   // === Health Check (no auth) ===
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
-  // === Auth + Multi-tenant Middleware (flows + executions only) ===
+  // === Auth + Multi-tenant Middleware ===
   app.use('/flows', authMiddleware, tenantMiddleware);
   app.use('/executions', authMiddleware, tenantMiddleware);
+  app.use('/schedules', authMiddleware, tenantMiddleware);
 
   // === Workflow CRUD ===
 
@@ -90,6 +100,28 @@ export function createApp() {
       return;
     }
     res.json(exec);
+  });
+
+  // === Schedules ===
+
+  app.post('/schedules', async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { flow_id, cron: cronExpr } = req.body;
+      const id = scheduler.createSchedule(flow_id, cronExpr);
+      res.status(201).json({ id, status: 'created' });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Unknown error';
+      res.status(400).json({ error: msg });
+    }
+  });
+
+  app.get('/schedules', async (_req: Request, res: Response): Promise<void> => {
+    res.json({ data: scheduler.listSchedules() });
+  });
+
+  app.delete('/schedules/:id', async (req: Request, res: Response): Promise<void> => {
+    scheduler.removeSchedule(req.params.id as string);
+    res.json({ status: 'deleted' });
   });
 
   // === Webhook Trigger ===
