@@ -6,3 +6,9 @@ body {
   background-color: #FAF8F5;
   color: #2C2C2C;
 }
+
+@layer components {
+  .input-field {
+    @apply w-full px-3 py-2 text-sm bg-cream rounded-input outline-none border border-transparent focus:border-sage transition-colors;
+  }
+}

@@ -14,6 +14,7 @@ import { FlowCanvas } from './FlowCanvas';
 import { PropertiesPanel } from './PropertiesPanel';
 import { ImportJsonModal } from './ImportJsonModal';
 import { AiGenerateModal } from './AiGenerateModal';
+import { TemplatesModal } from './TemplatesModal';
 
 interface WorkflowEditorProps {
   workflow?: WorkflowDefinition;
@@ -75,6 +76,7 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
 
   const [showJsonModal, setShowJsonModal] = useState(false);
   const [showAiModal, setShowAiModal] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
 
   const handleImportWorkflow = useCallback((wf: WorkflowDefinition) => {
     const { nodes: rfNodes, edges: rfEdges } = toReactFlow(wf);
@@ -84,6 +86,7 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
     setDirty(true);
     setShowJsonModal(false);
     setShowAiModal(false);
+    setShowTemplates(false);
     toast(lang === 'ko' ? '워크플로우를 불러왔습니다' : 'Workflow imported');
   }, [setNodes, setEdges, pushHistory, setDirty, toast, lang]);
 
@@ -109,6 +112,7 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
         onRun={handleRun}
         onOpenJson={() => setShowJsonModal(true)}
         onOpenAi={() => setShowAiModal(true)}
+        onOpenTemplates={() => setShowTemplates(true)}
       />
       <ReactFlowProvider>
         <div className="flex flex-1 overflow-hidden">
@@ -122,6 +126,9 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
       )}
       {showAiModal && (
         <AiGenerateModal onGenerate={handleImportWorkflow} onClose={() => setShowAiModal(false)} />
+      )}
+      {showTemplates && (
+        <TemplatesModal onSelect={handleImportWorkflow} onClose={() => setShowTemplates(false)} />
       )}
     </div>
   );

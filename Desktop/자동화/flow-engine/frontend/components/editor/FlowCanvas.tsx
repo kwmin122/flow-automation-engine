@@ -3,6 +3,7 @@ import { useCallback, useRef, DragEvent, KeyboardEvent } from 'react';
 import ReactFlow, {
   Background,
   Controls,
+  MiniMap,
   ReactFlowInstance,
   Node,
 } from 'reactflow';
@@ -162,6 +163,15 @@ export function FlowCanvas() {
       >
         <Background gap={20} size={1} color="#E8E4DF" />
         <Controls />
+        <MiniMap
+          nodeColor={(n) => {
+            if (n.type === 'triggerNode') return '#7C9082';
+            if (n.type === 'controlNode') return '#9B8EC4';
+            return '#E8A87C';
+          }}
+          maskColor="rgba(250,248,245,0.7)"
+          className="!bg-white !border !border-border !rounded-input"
+        />
       </ReactFlow>
     </div>
   );

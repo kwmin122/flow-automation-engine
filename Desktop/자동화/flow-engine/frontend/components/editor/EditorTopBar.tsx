@@ -12,9 +12,10 @@ interface EditorTopBarProps {
   onRun: () => Promise<void>;
   onOpenJson?: () => void;
   onOpenAi?: () => void;
+  onOpenTemplates?: () => void;
 }
 
-export function EditorTopBar({ name, version, onNameChange, onSave, onRun, onOpenJson, onOpenAi }: EditorTopBarProps) {
+export function EditorTopBar({ name, version, onNameChange, onSave, onRun, onOpenJson, onOpenAi, onOpenTemplates }: EditorTopBarProps) {
   const router = useRouter();
   const { isDirty } = useEditorStore();
   const [editing, setEditing] = useState(false);
@@ -70,6 +71,13 @@ export function EditorTopBar({ name, version, onNameChange, onSave, onRun, onOpe
           </span>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={onOpenTemplates}
+            className="px-3 py-2 text-xs font-medium text-orange bg-orange/10 rounded-badge hover:bg-orange/20"
+            title="Templates"
+          >
+            &#9776; Templates
+          </button>
           <button
             onClick={onOpenJson}
             className="px-3 py-2 text-xs font-medium text-secondary bg-cream rounded-badge hover:bg-border"
