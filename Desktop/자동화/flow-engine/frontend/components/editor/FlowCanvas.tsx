@@ -113,8 +113,27 @@ export function FlowCanvas() {
           undo();
         }
       }
+      if ((event.ctrlKey || event.metaKey) && event.key === 'd') {
+        event.preventDefault();
+        if (selectedNodeId) {
+          const { nodes: currentNodes } = useEditorStore.getState();
+          const source = currentNodes.find(n => n.id === selectedNodeId);
+          if (source) {
+            const newId = generateNodeId();
+            const clone: Node = {
+              ...source,
+              id: newId,
+              position: { x: source.position.x + 40, y: source.position.y + 40 },
+              data: { ...source.data, id: newId, name: `${(source.data as Record<string, unknown>).name} (copy)` },
+              selected: false,
+            };
+            addNode(clone);
+            selectNode(newId);
+          }
+        }
+      }
     },
-    [deleteNode],
+    [deleteNode, addNode, selectNode],
   );
 
   return (
