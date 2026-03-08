@@ -23,8 +23,9 @@ const config: Config = {
         'success-green': '#6B8F71',
       },
       fontFamily: {
-        title: ['Fraunces', 'serif'],
-        body: ['Inter', 'sans-serif'],
+        sans: ['var(--font-inter)', 'Inter', 'sans-serif'],
+        title: ['var(--font-fraunces)', 'Fraunces', 'serif'],
+        body: ['var(--font-inter)', 'Inter', 'sans-serif'],
       },
       borderRadius: {
         card: '20px',

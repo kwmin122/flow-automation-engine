@@ -3,7 +3,6 @@ import { useCallback, useRef, DragEvent, KeyboardEvent } from 'react';
 import ReactFlow, {
   Background,
   Controls,
-  ReactFlowProvider,
   ReactFlowInstance,
   Node,
 } from 'reactflow';
@@ -146,26 +145,24 @@ export function FlowCanvas() {
       tabIndex={0}
       onKeyDown={onKeyDown}
     >
-      <ReactFlowProvider>
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          onInit={onInit}
-          onNodeClick={onNodeClick}
-          onPaneClick={onPaneClick}
-          onDrop={onDrop}
-          onDragOver={onDragOver}
-          nodeTypes={nodeTypes}
-          fitView
-          className="bg-[#F5F3F0]"
-        >
-          <Background gap={20} size={1} color="#E8E4DF" />
-          <Controls />
-        </ReactFlow>
-      </ReactFlowProvider>
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onInit={onInit}
+        onNodeClick={onNodeClick}
+        onPaneClick={onPaneClick}
+        onDrop={onDrop}
+        onDragOver={onDragOver}
+        nodeTypes={nodeTypes}
+        fitView
+        className="bg-[#F5F3F0]"
+      >
+        <Background gap={20} size={1} color="#E8E4DF" />
+        <Controls />
+      </ReactFlow>
     </div>
   );
 }

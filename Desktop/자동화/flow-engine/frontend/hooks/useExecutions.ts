@@ -19,6 +19,12 @@ export function useExecution(id: string | undefined, refetchInterval?: number) {
     queryKey: ['executions', 'detail', id],
     queryFn: () => api.get<Execution>(`/executions/${id}`),
     enabled: !!id,
-    refetchInterval: refetchInterval || false,
+    refetchInterval: refetchInterval
+      ? (query) => {
+          const status = query.state.data?.status;
+          if (status === 'COMPLETED' || status === 'FAILED') return false;
+          return refetchInterval;
+        }
+      : false,
   });
 }

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { WorkflowDefinition } from '@/lib/types';
 
 interface CreateScheduleModalProps {
@@ -12,6 +12,14 @@ interface CreateScheduleModalProps {
 export function CreateScheduleModal({ open, workflows, onCreate, onCancel }: CreateScheduleModalProps) {
   const [flowId, setFlowId] = useState('');
   const [cron, setCron] = useState('');
+
+  // C4: Reset state when modal reopens
+  useEffect(() => {
+    if (open) {
+      setFlowId('');
+      setCron('');
+    }
+  }, [open]);
 
   if (!open) return null;
 

@@ -41,6 +41,12 @@ interface EditorState {
 
 const MAX_HISTORY = 50;
 
+let historyTimer: ReturnType<typeof setTimeout> | null = null;
+function debouncedPushHistory(pushFn: () => void) {
+  if (historyTimer) clearTimeout(historyTimer);
+  historyTimer = setTimeout(pushFn, 300);
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   nodes: [],
   edges: [],
@@ -105,6 +111,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       ),
       isDirty: true,
     }));
+    debouncedPushHistory(() => get().pushHistory());
   },
 
   deleteEdge: (id) => {

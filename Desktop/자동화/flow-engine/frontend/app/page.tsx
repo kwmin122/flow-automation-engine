@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { MetricCard } from '@/components/dashboard/MetricCard';
 import { WorkflowCard } from '@/components/dashboard/WorkflowCard';
 import { ExecutionRow } from '@/components/dashboard/ExecutionRow';
+import { QuickStartGuide } from '@/components/dashboard/QuickStartGuide';
 
 export default function DashboardPage() {
   const { t } = useI18n();
@@ -15,7 +16,7 @@ export default function DashboardPage() {
   const { data: execData } = useExecutions();
   const { data: schedData } = useSchedules();
 
-  const flows = flowsData?.data || [];
+  const flows = useMemo(() => flowsData?.data || [], [flowsData?.data]);
   const schedules = schedData?.data || [];
   const executions = execData?.data || [];
   const running = executions.filter(e => e.status === 'RUNNING').length;
@@ -79,6 +80,9 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Quick Start Guide */}
+      <QuickStartGuide />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { ReactFlowProvider } from 'reactflow';
 import { useEditorStore } from '@/hooks/useEditorStore';
 import { useSaveFlow, useExecuteFlow } from '@/hooks/useFlows';
 import { useToast } from '@/components/shared/ToastProvider';
@@ -30,6 +31,10 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
     [workflow?.trigger],
   );
 
+  // C2: useRef to prevent stale closures in handleSave
+  const latestRef = useRef({ nodes, edges, id, name, version, trigger });
+  latestRef.current = { nodes, edges, id, name, version, trigger };
+
   useEffect(() => {
     if (workflow) {
       const { nodes: rfNodes, edges: rfEdges } = toReactFlow(workflow);
@@ -41,7 +46,8 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
   }, [workflow, setNodes, setEdges, pushHistory, setDirty]);
 
   const handleSave = useCallback(async () => {
-    const wf = toWorkflow(nodes, edges, { id, name, version, trigger });
+    const { nodes: n, edges: e, id: i, name: nm, version: v, trigger: t } = latestRef.current;
+    const wf = toWorkflow(n, e, { id: i, name: nm, version: v, trigger: t });
     try {
       await saveFlow.mutateAsync(wf);
       setDirty(false);
@@ -49,7 +55,7 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
     } catch (err: unknown) {
       toast(err instanceof Error ? err.message : 'Save failed', 'error');
     }
-  }, [nodes, edges, id, name, version, trigger, saveFlow, setDirty, toast]);
+  }, [saveFlow, setDirty, toast]);
 
   const handleRun = useCallback(async () => {
     const { isDirty } = useEditorStore.getState();
@@ -78,11 +84,13 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
   return (
     <div className="h-[calc(100vh-72px)] flex flex-col">
       <EditorTopBar name={name} version={version} onNameChange={setName} onSave={handleSave} onRun={handleRun} />
-      <div className="flex flex-1 overflow-hidden">
-        <NodePalette />
-        <FlowCanvas />
-        {selectedNodeId && <PropertiesPanel />}
-      </div>
+      <ReactFlowProvider>
+        <div className="flex flex-1 overflow-hidden">
+          <NodePalette />
+          <FlowCanvas />
+          {selectedNodeId && <PropertiesPanel />}
+        </div>
+      </ReactFlowProvider>
     </div>
   );
 }
