@@ -139,5 +139,5 @@ export function toWorkflow(
  * 고유 노드 ID 생성
  */
 export function generateNodeId(): string {
-  return 'node_' + Math.random().toString(36).substring(2, 9);
+  return 'node_' + crypto.randomUUID().slice(0, 8);
 }

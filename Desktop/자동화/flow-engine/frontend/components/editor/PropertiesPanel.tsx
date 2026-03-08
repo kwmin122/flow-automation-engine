@@ -462,9 +462,11 @@ function RetryFields({
       <Field label="Max Retries">
         <input
           type="number"
+          min={1}
+          max={10}
           value={retry.max_attempts}
           onChange={e =>
-            update('retry', { ...retry, max_attempts: parseInt(e.target.value) })
+            update('retry', { ...retry, max_attempts: Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1)) })
           }
           className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
         />
@@ -472,9 +474,11 @@ function RetryFields({
       <Field label="Delay (ms)">
         <input
           type="number"
+          min={100}
+          max={60000}
           value={retry.delay_ms}
           onChange={e =>
-            update('retry', { ...retry, delay_ms: parseInt(e.target.value) })
+            update('retry', { ...retry, delay_ms: Math.max(100, Math.min(60000, parseInt(e.target.value, 10) || 1000)) })
           }
           className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
         />

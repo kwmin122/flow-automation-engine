@@ -45,14 +45,17 @@ export function FlowCanvas() {
   const onDrop = useCallback(
     (event: DragEvent) => {
       event.preventDefault();
-      const data = event.dataTransfer.getData('application/flow-node');
-      if (!data || !rfInstance.current || !reactFlowWrapper.current) return;
+      const raw = event.dataTransfer.getData('application/flow-node');
+      if (!raw || !rfInstance.current || !reactFlowWrapper.current) return;
 
-      const { value, label, category } = JSON.parse(data) as {
-        value: string;
-        label: string;
-        category: string;
-      };
+      let parsed: { value: string; label: string; category: string };
+      try {
+        parsed = JSON.parse(raw);
+        if (typeof parsed.value !== 'string' || typeof parsed.label !== 'string' || typeof parsed.category !== 'string') return;
+      } catch {
+        return;
+      }
+      const { value, label, category } = parsed;
       const bounds = reactFlowWrapper.current.getBoundingClientRect();
       const position = rfInstance.current.screenToFlowPosition({
         x: event.clientX - bounds.left,

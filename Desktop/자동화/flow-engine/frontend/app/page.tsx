@@ -1,4 +1,5 @@
 'use client';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import { useFlows } from '@/hooks/useFlows';
 import { useExecutions } from '@/hooks/useExecutions';
@@ -22,7 +23,7 @@ export default function DashboardPage() {
   const total = executions.length;
   const successRate = total > 0 ? ((completed / total) * 100).toFixed(1) : '0';
 
-  const flowMap = new Map(flows.map(f => [f.id, f.name]));
+  const flowMap = useMemo(() => new Map(flows.map(f => [f.id, f.name])), [flows]);
 
   return (
     <div className="px-20 py-8 space-y-8">

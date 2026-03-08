@@ -23,7 +23,7 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
   const { setNodes, setEdges, nodes, edges, setDirty, selectedNodeId, pushHistory } = useEditorStore();
 
   const [name, setName] = useState(workflow?.name || 'Untitled Workflow');
-  const [id] = useState(workflow?.id || `wf_${Date.now()}`);
+  const [id] = useState(() => workflow?.id || `wf_${crypto.randomUUID().slice(0, 12)}`);
   const [version] = useState(workflow?.version || 1);
   const trigger = useMemo(
     () => workflow?.trigger || { type: 'manual' as const, config: {} },
