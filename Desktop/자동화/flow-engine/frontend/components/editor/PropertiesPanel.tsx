@@ -191,6 +191,106 @@ export function PropertiesPanel() {
         </>
       )}
 
+      {/* Dynamic config: DB Operation */}
+      {isTask && data.task_type === 'db_operation' && (
+        <>
+          <Field label="Operation">
+            <select
+              value={(config.operation as string) || 'query'}
+              onChange={e => updateConfig('operation', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+            >
+              {['query', 'insert', 'update', 'delete'].map(o => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Table">
+            <input
+              value={(config.table as string) || ''}
+              onChange={e => updateConfig('table', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+              placeholder="users"
+            />
+          </Field>
+          <Field label="Query / Filter">
+            <textarea
+              value={(config.query as string) || ''}
+              onChange={e => updateConfig('query', e.target.value)}
+              rows={2}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none resize-none"
+              placeholder="SELECT * FROM ..."
+            />
+          </Field>
+        </>
+      )}
+
+      {/* Dynamic config: Transform */}
+      {isTask && data.task_type === 'transform' && (
+        <>
+          <Field label="Expression">
+            <textarea
+              value={(config.expression as string) || ''}
+              onChange={e => updateConfig('expression', e.target.value)}
+              rows={3}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none resize-none"
+              placeholder="data.items.map(i => i.name)"
+            />
+          </Field>
+        </>
+      )}
+
+      {/* Dynamic config: File Generate */}
+      {isTask && data.task_type === 'file_generate' && (
+        <>
+          <Field label="Format">
+            <select
+              value={(config.format as string) || 'pdf'}
+              onChange={e => updateConfig('format', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+            >
+              {['pdf', 'csv', 'xlsx', 'json'].map(f => (
+                <option key={f}>{f}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Template">
+            <input
+              value={(config.template as string) || ''}
+              onChange={e => updateConfig('template', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+              placeholder="report_template"
+            />
+          </Field>
+        </>
+      )}
+
+      {/* Dynamic config: Code Execute */}
+      {isTask && data.task_type === 'code_execute' && (
+        <>
+          <Field label="Language">
+            <select
+              value={(config.language as string) || 'javascript'}
+              onChange={e => updateConfig('language', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+            >
+              {['javascript', 'python'].map(l => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Code">
+            <textarea
+              value={(config.code as string) || ''}
+              onChange={e => updateConfig('code', e.target.value)}
+              rows={4}
+              className="w-full px-3 py-2.5 text-sm font-mono text-xs bg-cream rounded-input outline-none resize-none"
+              placeholder="return data.value * 2;"
+            />
+          </Field>
+        </>
+      )}
+
       {/* Decision condition */}
       {isControl && data.control_type === 'decision' && (
         <Field label="Condition">
@@ -201,6 +301,115 @@ export function PropertiesPanel() {
             placeholder="score >= 70"
           />
         </Field>
+      )}
+
+      {/* Switch */}
+      {isControl && data.control_type === 'switch' && (
+        <>
+          <Field label="Expression">
+            <input
+              value={(config.expression as string) || ''}
+              onChange={e => updateConfig('expression', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+              placeholder="status"
+            />
+          </Field>
+          <Field label="Cases (JSON)">
+            <textarea
+              value={(config.cases as string) || ''}
+              onChange={e => updateConfig('cases', e.target.value)}
+              rows={3}
+              className="w-full px-3 py-2.5 text-sm font-mono text-xs bg-cream rounded-input outline-none resize-none"
+              placeholder='{"approved": "node_1", "rejected": "node_2"}'
+            />
+          </Field>
+        </>
+      )}
+
+      {/* Loop */}
+      {isControl && data.control_type === 'loop' && (
+        <>
+          <Field label="Collection">
+            <input
+              value={(config.collection as string) || ''}
+              onChange={e => updateConfig('collection', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+              placeholder="data.items"
+            />
+          </Field>
+          <Field label="Iterator Variable">
+            <input
+              value={(config.iterator_var as string) || 'item'}
+              onChange={e => updateConfig('iterator_var', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+            />
+          </Field>
+          <Field label="Body Node">
+            <input
+              value={(config.body as string) || ''}
+              onChange={e => updateConfig('body', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+              placeholder="node_id"
+            />
+          </Field>
+        </>
+      )}
+
+      {/* Parallel */}
+      {isControl && data.control_type === 'parallel' && (
+        <Field label="Branches (comma-separated node IDs)">
+          <input
+            value={(config.branches as string) || ''}
+            onChange={e => updateConfig('branches', e.target.value)}
+            className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+            placeholder="node_a, node_b, node_c"
+          />
+        </Field>
+      )}
+
+      {/* Wait */}
+      {isControl && data.control_type === 'wait' && (
+        <>
+          <Field label="Duration">
+            <input
+              value={(config.duration as string) || ''}
+              onChange={e => updateConfig('duration', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+              placeholder="30s"
+            />
+          </Field>
+          <Field label="Wait For (event)">
+            <input
+              value={(config.wait_for as string) || ''}
+              onChange={e => updateConfig('wait_for', e.target.value)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+              placeholder="approval_received"
+            />
+          </Field>
+        </>
+      )}
+
+      {/* Common fields: Timeout, On Error */}
+      {!isTrigger && (
+        <>
+          <div className="border-t border-border pt-4 mt-1" />
+          <Field label="Timeout">
+            <input
+              value={(data.timeout as string) || ''}
+              onChange={e => update('timeout', e.target.value || undefined)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+              placeholder="30s"
+            />
+          </Field>
+          <Field label="On Error (node ID)">
+            <input
+              value={(data.on_error as string) || ''}
+              onChange={e => update('on_error', e.target.value || undefined)}
+              className="w-full px-3 py-2.5 text-sm font-body bg-cream rounded-input outline-none"
+              placeholder="error_handler_node"
+            />
+          </Field>
+        </>
       )}
 
       {/* Retry */}
