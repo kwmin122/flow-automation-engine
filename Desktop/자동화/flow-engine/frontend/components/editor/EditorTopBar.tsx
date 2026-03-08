@@ -10,9 +10,11 @@ interface EditorTopBarProps {
   onNameChange: (name: string) => void;
   onSave: () => Promise<void>;
   onRun: () => Promise<void>;
+  onOpenJson?: () => void;
+  onOpenAi?: () => void;
 }
 
-export function EditorTopBar({ name, version, onNameChange, onSave, onRun }: EditorTopBarProps) {
+export function EditorTopBar({ name, version, onNameChange, onSave, onRun, onOpenJson, onOpenAi }: EditorTopBarProps) {
   const router = useRouter();
   const { isDirty } = useEditorStore();
   const [editing, setEditing] = useState(false);
@@ -67,7 +69,22 @@ export function EditorTopBar({ name, version, onNameChange, onSave, onRun }: Edi
             v{version}
           </span>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onOpenJson}
+            className="px-3 py-2 text-xs font-medium text-secondary bg-cream rounded-badge hover:bg-border"
+            title="Import JSON"
+          >
+            {'{ }'}
+          </button>
+          <button
+            onClick={onOpenAi}
+            className="px-3 py-2 text-xs font-medium text-purple bg-purple/10 rounded-badge hover:bg-purple/20"
+            title="AI Generate"
+          >
+            &#9733; AI
+          </button>
+          <div className="w-px h-6 bg-border mx-1" />
           <button
             onClick={handleSave}
             disabled={saving}

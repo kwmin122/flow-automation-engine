@@ -7,10 +7,13 @@ import { useSaveFlow, useExecuteFlow } from '@/hooks/useFlows';
 import { useToast } from '@/components/shared/ToastProvider';
 import { toReactFlow, toWorkflow } from '@/lib/flow-utils';
 import { WorkflowDefinition } from '@/lib/types';
+import { useI18n } from '@/lib/i18n';
 import { EditorTopBar } from './EditorTopBar';
 import { NodePalette } from './NodePalette';
 import { FlowCanvas } from './FlowCanvas';
 import { PropertiesPanel } from './PropertiesPanel';
+import { ImportJsonModal } from './ImportJsonModal';
+import { AiGenerateModal } from './AiGenerateModal';
 
 interface WorkflowEditorProps {
   workflow?: WorkflowDefinition;
@@ -19,6 +22,7 @@ interface WorkflowEditorProps {
 export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const { lang } = useI18n();
   const saveFlow = useSaveFlow();
   const executeFlow = useExecuteFlow();
   const { setNodes, setEdges, nodes, edges, setDirty, selectedNodeId, pushHistory } = useEditorStore();
@@ -69,6 +73,20 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
     }
   }, [handleSave, id, executeFlow, toast, router]);
 
+  const [showJsonModal, setShowJsonModal] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
+
+  const handleImportWorkflow = useCallback((wf: WorkflowDefinition) => {
+    const { nodes: rfNodes, edges: rfEdges } = toReactFlow(wf);
+    setNodes(rfNodes);
+    setEdges(rfEdges);
+    pushHistory();
+    setDirty(true);
+    setShowJsonModal(false);
+    setShowAiModal(false);
+    toast(lang === 'ko' ? '워크플로우를 불러왔습니다' : 'Workflow imported');
+  }, [setNodes, setEdges, pushHistory, setDirty, toast, lang]);
+
   // Ctrl+S
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -83,7 +101,15 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
 
   return (
     <div className="h-[calc(100vh-72px)] flex flex-col">
-      <EditorTopBar name={name} version={version} onNameChange={setName} onSave={handleSave} onRun={handleRun} />
+      <EditorTopBar
+        name={name}
+        version={version}
+        onNameChange={setName}
+        onSave={handleSave}
+        onRun={handleRun}
+        onOpenJson={() => setShowJsonModal(true)}
+        onOpenAi={() => setShowAiModal(true)}
+      />
       <ReactFlowProvider>
         <div className="flex flex-1 overflow-hidden">
           <NodePalette />
@@ -91,6 +117,12 @@ export function WorkflowEditor({ workflow }: WorkflowEditorProps) {
           {selectedNodeId && <PropertiesPanel />}
         </div>
       </ReactFlowProvider>
+      {showJsonModal && (
+        <ImportJsonModal onImport={handleImportWorkflow} onClose={() => setShowJsonModal(false)} />
+      )}
+      {showAiModal && (
+        <AiGenerateModal onGenerate={handleImportWorkflow} onClose={() => setShowAiModal(false)} />
+      )}
     </div>
   );
 }
